@@ -27,6 +27,7 @@ export default function MyBookingsPage() {
 
   const [cancellingBooking, setCancellingBooking] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState('');
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
 
   const fetchMyBookings = useCallback(async () => {
@@ -53,10 +54,15 @@ export default function MyBookingsPage() {
     fetchMyBookings();
   }, [fetchMyBookings]);
 
-  // Only pending or approved bookings on today or future dates can be cancelled.
+  // Only pending or approved bookings whose date/end time has not yet passed can be cancelled.
   function canCancel(booking) {
     if (!['pending', 'approved'].includes(booking.status)) return false;
-    return booking.booking_date >= getTodayDateString();
+    const today = getTodayDateString();
+    if (booking.booking_date > today) return true;
+    if (booking.booking_date < today) return false;
+    const now = new Date();
+    const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    return booking.end_time > currentHHMM;
   }
 
   // Sends PATCH /api/bookings/:id/cancel with an optional user reason and refreshes the list.
@@ -65,7 +71,7 @@ export default function MyBookingsPage() {
     if (!cancellingBooking) return;
 
     setCancelSubmitting(true);
-    setError('');
+    setCancelError('');
     try {
       await apiRequest(`/bookings/${cancellingBooking.id}/cancel`, {
         method: 'PATCH',
@@ -76,7 +82,7 @@ export default function MyBookingsPage() {
       setCancelReason('');
       fetchMyBookings();
     } catch (err) {
-      setError(err.message);
+      setCancelError(err.message);
     } finally {
       setCancelSubmitting(false);
     }
@@ -222,6 +228,7 @@ export default function MyBookingsPage() {
                             onClick={() => {
                               setCancellingBooking(b);
                               setCancelReason('');
+                              setCancelError('');
                             }}
                           >
                             Cancel
@@ -253,6 +260,7 @@ export default function MyBookingsPage() {
               </button>
             </div>
             <form className="modal-body" onSubmit={handleConfirmCancel}>
+              {cancelError && <div className="alert alert-error">{cancelError}</div>}
               <p style={{ marginBottom: 14, fontSize: '0.9rem' }}>
                 Are you sure you want to cancel <strong>{cancellingBooking.title}</strong> in{' '}
                 <strong>{cancellingBooking.resource_name}</strong> on{' '}

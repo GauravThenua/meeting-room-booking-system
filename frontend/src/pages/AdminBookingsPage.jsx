@@ -23,6 +23,7 @@ export default function AdminBookingsPage() {
 
   const [rejectingBooking, setRejectingBooking] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [rejectError, setRejectError] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
 
   const fetchAllBookings = useCallback(async () => {
@@ -73,7 +74,7 @@ export default function AdminBookingsPage() {
     e.preventDefault();
     if (!rejectingBooking) return;
 
-    setError('');
+    setRejectError('');
     setToast('');
     setActionBusy(true);
     try {
@@ -86,7 +87,7 @@ export default function AdminBookingsPage() {
       setRejectionReason('');
       fetchAllBookings();
     } catch (err) {
-      setError(err.message);
+      setRejectError(err.message);
     } finally {
       setActionBusy(false);
     }
@@ -275,6 +276,7 @@ export default function AdminBookingsPage() {
                               onClick={() => {
                                 setRejectingBooking(b);
                                 setRejectionReason('');
+                                setRejectError('');
                               }}
                             >
                               <X size={14} />
@@ -308,6 +310,7 @@ export default function AdminBookingsPage() {
               </button>
             </div>
             <form className="modal-body" onSubmit={handleRejectSubmit}>
+              {rejectError && <div className="alert alert-error">{rejectError}</div>}
               <p style={{ marginBottom: 14, fontSize: '0.9rem' }}>
                 Rejecting <strong>{rejectingBooking.title}</strong> requested by{' '}
                 <strong>{rejectingBooking.user_name}</strong> for{' '}
