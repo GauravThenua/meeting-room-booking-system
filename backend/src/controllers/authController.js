@@ -4,6 +4,8 @@ const pool = require('../config/db');
 const { AppError } = require('../middleware/errorHandler');
 const { isValidEmail } = require('../utils/validators');
 
+// Creates a signed JWT containing basic user identity and role.
+// The frontend sends this token on every protected API call.
 function signToken(user) {
   return jwt.sign(
     {
@@ -17,6 +19,8 @@ function signToken(user) {
   );
 }
 
+// Registers a new employee account: validates fields, checks duplicate email,
+// hashes the password with bcrypt, and forces role = 'employee' for security.
 async function register(req, res, next) {
   try {
     const { name, email, password } = req.body || {};
@@ -67,6 +71,8 @@ async function register(req, res, next) {
   }
 }
 
+// Logs a user in by finding the email and comparing the plain password with the stored bcrypt hash.
+// Returns the same generic 401 message whether email or password is wrong to avoid leaking valid emails.
 async function login(req, res, next) {
   try {
     const { email, password } = req.body || {};
@@ -111,6 +117,7 @@ async function login(req, res, next) {
   }
 }
 
+// Returns fresh profile details for the currently logged-in user (called when React app refreshes).
 async function getMe(req, res, next) {
   try {
     const { rows } = await pool.query(

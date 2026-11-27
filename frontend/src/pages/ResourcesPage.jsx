@@ -27,6 +27,8 @@ export default function ResourcesPage() {
   const [showResourceModal, setShowResourceModal] = useState(false);
   const [editingResource, setEditingResource] = useState(null);
 
+  // Builds query parameters from active search/capacity/facility/availability filters
+  // and fetches the current page of resources from GET /api/resources.
   const fetchResources = useCallback(async () => {
     setLoading(true);
     setError('');

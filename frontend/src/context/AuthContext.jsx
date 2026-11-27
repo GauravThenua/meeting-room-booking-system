@@ -3,10 +3,12 @@ import { apiRequest } from '../api/client';
 
 const AuthContext = createContext(null);
 
+// Global auth state shared across the entire React app (user profile, loading status, login/register/logout).
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // On page refresh, if a token exists in localStorage, verify it with /auth/me to restore the user session.
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {

@@ -52,6 +52,7 @@ export default function AdminBookingsPage() {
     fetchAllBookings();
   }, [fetchAllBookings]);
 
+  // Admin approves a pending booking (server re-checks overlaps & availability).
   async function handleApprove(bookingId) {
     setError('');
     setToast('');
@@ -67,6 +68,7 @@ export default function AdminBookingsPage() {
     }
   }
 
+  // Admin rejects a pending booking with a mandatory rejection_reason.
   async function handleRejectSubmit(e) {
     e.preventDefault();
     if (!rejectingBooking) return;

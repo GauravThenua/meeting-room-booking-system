@@ -10,6 +10,15 @@ const {
 
 const VALID_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'];
 
+/**
+ * Creates a new booking request (status starts as 'pending').
+ * Logic & safety order:
+ * 1) Validate inputs + check booking date/time is not in the past and start < end.
+ * 2) Start a DB transaction and lock the room row (FOR UPDATE) so two concurrent users cannot double-book.
+ * 3) Check the room exists, is enabled (is_available), and attendees_count fits capacity.
+ * 4) Check for any overlapping 'pending' or 'approved' booking (S1 < E2 AND E1 > S2).
+ * 5) Insert booking and COMMIT (or ROLLBACK on any failure).
+ */
 async function createBooking(req, res, next) {
   const client = await pool.connect();
   try {
@@ -130,6 +139,8 @@ async function createBooking(req, res, next) {
   }
 }
 
+// Returns the logged-in user's booking history (with room info and admin review/rejection details).
+// Supports filtering by status & date plus pagination.
 async function getMyBookings(req, res, next) {
   try {
     const { status, date } = req.query;
@@ -208,6 +219,8 @@ async function getMyBookings(req, res, next) {
   }
 }
 
+// Admin only: lists all bookings across all users and rooms, sorted with 'pending' requests first.
+// Supports filtering by status, date, resourceId, userId, or userSearch + pagination.
 async function getAllBookings(req, res, next) {
   try {
     const { status, date, resourceId, userId, userSearch } = req.query;
@@ -328,6 +341,8 @@ async function getAllBookings(req, res, next) {
   }
 }
 
+// Admin only: approves a 'pending' booking inside a transaction.
+// Locks the booking row, verifies the room is still enabled, and re-checks for approved overlaps before saving.
 async function approveBooking(req, res, next) {
   const client = await pool.connect();
   try {
@@ -405,6 +420,7 @@ async function approveBooking(req, res, next) {
   }
 }
 
+// Admin only: rejects a 'pending' booking. A rejection_reason is mandatory so the employee knows why.
 async function rejectBooking(req, res, next) {
   try {
     const bookingId = parsePositiveInt(req.params.id);
@@ -446,6 +462,8 @@ async function rejectBooking(req, res, next) {
   }
 }
 
+// Cancels a 'pending' or 'approved' booking.
+// Security & rules: only the booking owner (or an admin) can cancel, and past/ended bookings cannot be cancelled.
 async function cancelBooking(req, res, next) {
   try {
     const bookingId = parsePositiveInt(req.params.id);

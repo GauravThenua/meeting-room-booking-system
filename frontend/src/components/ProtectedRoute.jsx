@@ -1,6 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+// Frontend route guard:
+// 1) Waits while session is verifying on refresh.
+// 2) Redirects unauthenticated users to /login.
+// 3) Redirects non-admin users to /dashboard if allowedRoles requires 'admin'.
 export default function ProtectedRoute({ allowedRoles }) {
   const { user, loading, isAuthenticated } = useAuth();
 

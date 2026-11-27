@@ -1,5 +1,7 @@
 const API_BASE = '/api';
 
+// Central fetch helper used by every page so we don't repeat headers, token logic, or error handling.
+// Automatically attaches the JWT Bearer token from localStorage and throws readable backend errors.
 export async function apiRequest(path, options = {}) {
   const token = localStorage.getItem('token');
   const headers = {
@@ -19,6 +21,7 @@ export async function apiRequest(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    // If an existing session token expired or became invalid, clear it from localStorage.
     if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
       localStorage.removeItem('token');
     }

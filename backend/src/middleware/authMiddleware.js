@@ -2,7 +2,9 @@ const jwt = require('jsonwebtoken');
 const { AppError } = require('../middleware/errorHandler');
 
 /**
- * Verifies the Bearer JWT token and attaches user info to req.user.
+ * Step 1 of security (Authentication):
+ * Checks if the request has a valid "Authorization: Bearer <token>" header.
+ * If valid, decodes the user info from the JWT and saves it in req.user for later controllers.
  */
 function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -16,6 +18,7 @@ function authenticate(req, res, next) {
   }
 
   try {
+    // Verify signature using our secret key; throws if token was tampered with or expired.
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = {
       id: decoded.id,
@@ -30,7 +33,9 @@ function authenticate(req, res, next) {
 }
 
 /**
- * Restricts route access to users with one of the allowed roles.
+ * Step 2 of security (Authorization / RBAC):
+ * Runs after authenticate(). Checks whether the logged-in user's role is allowed
+ * to access this route (for example, only 'admin' can add/edit rooms or approve bookings).
  */
 function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {

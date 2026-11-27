@@ -30,6 +30,8 @@ export default function BookingModal({ resource, resourcesList = [], onClose, on
       ? resource
       : availableResources.find((r) => String(r.id) === resourceId);
 
+  // Performs quick client-side checks (time order & capacity) before calling POST /api/bookings.
+  // Note: the backend still enforces all rules securely inside a DB transaction.
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');

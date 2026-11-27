@@ -53,11 +53,13 @@ export default function MyBookingsPage() {
     fetchMyBookings();
   }, [fetchMyBookings]);
 
+  // Only pending or approved bookings on today or future dates can be cancelled.
   function canCancel(booking) {
     if (!['pending', 'approved'].includes(booking.status)) return false;
     return booking.booking_date >= getTodayDateString();
   }
 
+  // Sends PATCH /api/bookings/:id/cancel with an optional user reason and refreshes the list.
   async function handleConfirmCancel(e) {
     e.preventDefault();
     if (!cancellingBooking) return;

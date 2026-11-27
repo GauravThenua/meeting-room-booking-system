@@ -1,11 +1,14 @@
 const pool = require('../config/db');
 
+// Returns role-based dashboard numbers in a single API call:
+// - Everyone gets their own personal booking counts + next 5 upcoming bookings.
+// - Admins also get total resources, pending approval queue, and per-room utilization stats.
 async function getDashboardStats(req, res, next) {
   try {
     const userId = req.user.id;
     const isAdmin = req.user.role === 'admin';
 
-    // User personal summary (available for both employee and admin views)
+    // FILTER (WHERE ...) lets PostgreSQL calculate all status counts in one table scan.
     const userSummaryRes = await pool.query(
       `SELECT
          COUNT(*)::int AS total_bookings,

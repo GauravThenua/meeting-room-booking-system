@@ -11,6 +11,8 @@ const COMMON_FACILITIES = [
   'Microphone',
 ];
 
+// Shared modal for Admins to either Create a new room (POST) or Edit an existing room (PUT),
+// depending on whether initialResource is passed.
 export default function ResourceModal({ initialResource = null, onClose, onSuccess }) {
   const isEditing = Boolean(initialResource);
   const [name, setName] = useState(initialResource?.name || '');

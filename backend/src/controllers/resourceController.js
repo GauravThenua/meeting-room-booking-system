@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const { AppError } = require('../middleware/errorHandler');
 const { parsePagination, parsePositiveInt } = require('../utils/validators');
 
+// Cleans up facility tags: trims spaces and removes empty or duplicate entries using a Set.
 function sanitizeFacilities(facilities) {
   if (!Array.isArray(facilities)) return [];
   const unique = new Set();
@@ -13,11 +14,13 @@ function sanitizeFacilities(facilities) {
   return Array.from(unique);
 }
 
+// Lists rooms/resources with optional search (name/location), minCapacity, facilities, availability, and pagination.
 async function listResources(req, res, next) {
   try {
     const { search, minCapacity, facilities, isAvailable } = req.query;
     const { page, limit, offset } = parsePagination(req.query);
 
+    // Build WHERE conditions dynamically using parameterized placeholders ($1, $2, ...) to prevent SQL injection.
     const conditions = [];
     const params = [];
 
@@ -42,6 +45,7 @@ async function listResources(req, res, next) {
         .filter(Boolean);
       if (facilityList.length > 0) {
         params.push(facilityList);
+        // PostgreSQL @> ("contains") checks that the room's facilities array includes EVERY selected facility.
         conditions.push(`facilities @> $${params.length}::text[]`);
       }
     }
@@ -88,6 +92,7 @@ async function listResources(req, res, next) {
   }
 }
 
+// Fetches a single resource by its numeric ID (returns 404 if missing).
 async function getResourceById(req, res, next) {
   try {
     const resourceId = parsePositiveInt(req.params.id);
@@ -110,6 +115,7 @@ async function getResourceById(req, res, next) {
   }
 }
 
+// Admin only: creates a new meeting room/resource after validating name, location, capacity, and facilities.
 async function createResource(req, res, next) {
   try {
     const { name, description = '', location, capacity, facilities = [], is_available = true } = req.body || {};
@@ -158,6 +164,7 @@ async function createResource(req, res, next) {
   }
 }
 
+// Admin only: updates an existing resource's details, capacity, facilities, or availability.
 async function updateResource(req, res, next) {
   try {
     const resourceId = parsePositiveInt(req.params.id);
@@ -223,6 +230,7 @@ async function updateResource(req, res, next) {
   }
 }
 
+// Admin only: quickly enables or disables a resource without re-sending all room fields.
 async function toggleResourceStatus(req, res, next) {
   try {
     const resourceId = parsePositiveInt(req.params.id);
